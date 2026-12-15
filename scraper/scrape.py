@@ -1,7 +1,9 @@
 """Scrapes Transport Canada's drone flight school table and records what's new."""
-import json, re, sys, datetime, pathlib
+import json, re, sys, datetime, pathlib, random, time
 
 URL = "https://tc.canada.ca/en/aviation/drone-safety/find-drone-flight-school"
+URL_FR = "https://tc.canada.ca/fr/aviation/securite-drones/trouver-ecole-pilotage-drone"
+HOME = "https://tc.canada.ca/en/aviation/drone-safety"
 DATA = pathlib.Path("docs/schools.json")
 NEW_MD = pathlib.Path("new_schools.md")
 SCHEMA = 2
@@ -45,30 +47,92 @@ def parse_row(r):
     return {"name": name.strip(), "areas": where,
             "email": r[-5], "phone": r[-4], "website": r[-3]}
 
+STEALTH = """
+Object.defineProperty(navigator, 'webdriver', {get: () => undefined});
+Object.defineProperty(navigator, 'languages', {get: () => ['en-CA','en','fr-CA','fr']});
+Object.defineProperty(navigator, 'plugins', {get: () => [1,2,3,4,5]});
+window.chrome = window.chrome || {runtime: {}};
+const origQuery = window.navigator.permissions.query;
+window.navigator.permissions.query = (p) => p.name === 'notifications'
+  ? Promise.resolve({state: Notification.permission}) : origQuery(p);
+"""
+
+def _try_page(ctx, url):
+    page = ctx.new_page()
+    try:
+        # Warm up on the parent section first, like a human navigating in.
+        try:
+            page.goto(HOME, wait_until="domcontentloaded", timeout=60000)
+            page.wait_for_timeout(random.randint(1500, 3500))
+            page.mouse.move(random.randint(200, 900), random.randint(150, 600), steps=12)
+            page.mouse.wheel(0, random.randint(200, 600))
+            page.wait_for_timeout(random.randint(800, 2000))
+        except Exception as e:
+            print("warm-up failed:", e)
+        resp = page.goto(url, wait_until="domcontentloaded", timeout=90000)
+        print("HTTP status:", resp.status if resp else None, url)
+        # Poll up to ~2 minutes for the table; security checks often clear
+        # after a JS challenge. Reload once halfway through.
+        rows = None
+        for i in range(24):
+            page.wait_for_timeout(5000)
+            title = page.title()
+            try:
+                rows = page.evaluate(JS_API) or page.evaluate(JS_DOM)
+            except Exception:
+                rows = None
+            if rows:
+                break
+            if i == 11:
+                print("No table yet (title:", title, "); reloading once")
+                try:
+                    page.reload(wait_until="domcontentloaded", timeout=90000)
+                except Exception as e:
+                    print("reload failed:", e)
+        pathlib.Path("debug.html").write_text(page.content(), encoding="utf-8")
+        return rows
+    finally:
+        page.close()
+
 def fetch_rows():
     from playwright.sync_api import sync_playwright
-    with sync_playwright() as p:
-        b = p.chromium.launch(args=["--disable-blink-features=AutomationControlled"])
-        ctx = b.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-            locale="en-CA", timezone_id="America/Vancouver",
-            viewport={"width": 1366, "height": 900})
-        page = ctx.new_page()
-        resp = page.goto(URL, wait_until="networkidle", timeout=90000)
-        print("HTTP status:", resp.status if resp else None)
+    last_err = None
+    for attempt in range(3):
+        if attempt:
+            wait = 20 * attempt + random.randint(0, 10)
+            print(f"Retry {attempt}: waiting {wait}s")
+            time.sleep(wait)
         try:
-            page.wait_for_selector("table tbody tr td", timeout=60000)
-        except Exception:
-            pass
-        page.wait_for_timeout(2000)
-        rows = page.evaluate(JS_API)
-        if not rows:
-            rows = page.evaluate(JS_DOM)
-            page.wait_for_timeout(1000)
-            rows = page.evaluate(JS_DOM)
-        pathlib.Path("debug.html").write_text(page.content(), encoding="utf-8")
-        b.close()
-    return [parse_row(r) for r in rows if r and r[0]]
+            with sync_playwright() as p:
+                b = p.chromium.launch(args=[
+                    "--disable-blink-features=AutomationControlled",
+                    "--no-first-run", "--no-default-browser-check"])
+                ctx = b.new_context(
+                    user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                    locale="en-CA", timezone_id="America/Vancouver",
+                    viewport={"width": 1366, "height": 900},
+                    extra_http_headers={
+                        "Accept-Language": "en-CA,en;q=0.9,fr-CA;q=0.8,fr;q=0.7",
+                        "sec-ch-ua": '"Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"',
+                        "sec-ch-ua-mobile": "?0",
+                        "sec-ch-ua-platform": '"Windows"',
+                        "Upgrade-Insecure-Requests": "1",
+                    })
+                ctx.add_init_script(STEALTH)
+                rows = _try_page(ctx, URL)
+                if not rows:
+                    print("English page gave no rows; trying French page")
+                    rows = _try_page(ctx, URL_FR)
+                b.close()
+            if rows:
+                return [parse_row(r) for r in rows if r and r[0]]
+            print(f"Attempt {attempt + 1}: no rows")
+        except Exception as e:
+            last_err = e
+            print(f"Attempt {attempt + 1} failed:", e)
+    if last_err:
+        print("Last error:", last_err)
+    return []
 
 def merge(prev, rows, today, now):
     old = {norm(s["name"]): s for s in prev.get("schools", [])}
