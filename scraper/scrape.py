@@ -1,7 +1,7 @@
 """Scrapes Transport Canada's drone flight school table and records what's new."""
 import json, re, sys, datetime, pathlib
 
-URL = "https://tc.canada.ca/en/aviation/drone-safety/drone-pilot-licensing/find-drone-flight-school"
+URL = "https://tc.canada.ca/en/aviation/drone-safety/find-drone-flight-school"
 DATA = pathlib.Path("docs/schools.json")
 NEW_MD = pathlib.Path("new_schools.md")
 SCHEMA = 2
