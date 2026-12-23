@@ -14,7 +14,6 @@ issue, which GitHub emails you about (and pushes to the GitHub mobile app).
 - **Search + province/territory filter + sort** (name A–Z or newest first)
 - **New in the last 30 days** and **recently removed** sections, with first-seen / removed dates
 - **Contact links** — website, email, and phone from the official list, when provided
-- **English / French toggle** (school names and areas stay as listed by Transport Canada)
 - Dark, mobile-first design that also works on tablet and desktop
 
 Independent tracker. Not affiliated with, endorsed by, or approved by Transport Canada.
