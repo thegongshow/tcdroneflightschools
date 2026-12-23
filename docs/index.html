@@ -49,13 +49,14 @@ footer{color:var(--muted);font-size:.88rem;margin-top:24px}
 .leaflet-popup-content ul{margin:6px 0 0;padding-left:18px}
 .build{color:var(--muted);font-size:.8rem}
 
-/* --- Polish (Build 2026-12-22c) --- */
+/* --- Polish (Build 2026-12-22d) --- */
 body{background:radial-gradient(900px 420px at 85% -80px,rgba(230,57,70,.20),transparent 60%),radial-gradient(800px 400px at 8% -60px,rgba(76,201,240,.16),transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg) 340px)}
 header{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(230,57,70,.16),rgba(20,33,61,.72) 45%,rgba(76,201,240,.12));border:1px solid var(--line);border-radius:20px;padding:26px 24px;margin-bottom:18px;box-shadow:0 18px 44px rgba(0,0,0,.35)}
 header::after{content:"";position:absolute;inset:auto -40px -70px auto;width:260px;height:260px;border-radius:50%;border:1px dashed rgba(167,180,200,.35);box-shadow:0 0 0 34px rgba(167,180,200,.05),0 0 0 72px rgba(167,180,200,.04);pointer-events:none}
 h1{letter-spacing:-.02em}
-.heroDrone{position:absolute;right:22px;top:20px;width:74px;height:74px;opacity:.9;pointer-events:none}
-@media(max-width:640px){.heroDrone{width:52px;height:52px;right:14px;top:14px}header{padding:22px 18px}}
+.heroDrone{position:absolute;right:22px;top:50%;transform:translateY(-50%);width:64px;height:64px;opacity:.9;pointer-events:none}
+header h1{margin:0;padding-right:84px}
+@media(max-width:640px){.heroDrone{width:44px;height:44px;right:14px}header{padding:22px 18px}header h1{padding-right:56px}}
 .stat,.card{background:linear-gradient(160deg,rgba(24,39,71,.88),rgba(20,33,61,.72));backdrop-filter:blur(8px);box-shadow:0 10px 28px rgba(0,0,0,.28)}
 .stat{transition:transform .18s ease,border-color .18s ease}
 .stat:hover{transform:translateY(-3px);border-color:rgba(76,201,240,.55)}
@@ -93,9 +94,8 @@ footer .build{letter-spacing:.04em}
 <header>
   <svg class="heroDrone" viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="#a7b4c8" stroke-width="3" stroke-linecap="round"><circle cx="18" cy="18" r="11" stroke="#4cc9f0"/><circle cx="82" cy="18" r="11" stroke="#4cc9f0"/><circle cx="18" cy="82" r="11" stroke="#4cc9f0"/><circle cx="82" cy="82" r="11" stroke="#4cc9f0"/><path d="M26 26 L42 42 M74 26 L58 42 M26 74 L42 58 M74 74 L58 58"/><rect x="40" y="40" width="20" height="20" rx="6" fill="#e63946" stroke="none"/><circle cx="50" cy="50" r="4" fill="#fff" stroke="none"/></svg>
   <div>
-    <h1><span class="leaf" aria-hidden="true">🍁</span> <span>Drone Flight Schools in Canada</span></h1>
-    <p class="sub">Every school on Transport Canada’s list, checked daily — with new and removed schools flagged.</p>
-    <p class="sub" id="status" role="status">Loading…</p>
+    <h1><span class="leaf" aria-hidden="true">🍁</span> <span>Transport Canada Drone Flight Schools</span></h1>
+    <p class="sub" id="status" role="status" hidden>Loading…</p>
   </div>
 </header>
 
@@ -142,14 +142,14 @@ footer .build{letter-spacing:.04em}
 <footer>
   <p><a id="tcLink" href="https://tc.canada.ca/en/aviation/drone-safety/drone-pilot-licensing/find-drone-flight-school">Transport Canada’s official list</a></p>
   <p>Independent tracker. Not affiliated with, endorsed by, or approved by Transport Canada. Always confirm details on the official list.</p>
-  <p class="build">Build 2026-12-22c · TC Drone Flight Schools</p>
+  <p class="build">Build 2026-12-22d · TC Drone Flight Schools</p>
 </footer>
 </main>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 "use strict";
-var STRINGS={title:"Drone Flight Schools in Canada",subtitle:"Every school on Transport Canada’s list, checked daily — with new and removed schools flagged.",stTotal:"Schools listed",stNew:"New in last 30 days",stGone:"Recently removed",stChecked:"Last checked",mapTitle:"Map",newTitle:"New in the last 30 days",allTitle:"All schools",searchLabel:"Search name, city or area served",provLabel:"Province / territory",sortLabel:"Sort",sortName:"Name A–Z",sortNew:"Newest first",goneTitle:"Recently removed",disclaimer:"Independent tracker. Not affiliated with, endorsed by, or approved by Transport Canada. Always confirm details on the official list.",tc:"Transport Canada’s official list",allProv:"All provinces & territories",unknown:"Other / unknown",searchPh:"e.g. Kelowna, thermal, academy…",noneNew:"Nothing new in the last 30 days.",baseline:"Baseline recorded. New schools will appear here from the next change.",noResults:"No schools match your search.",firstSeen:"First seen",removed:"Removed",serves:"Serves",loading:"Loading…",loadFail:"No data yet. Run the “Check drone schools” workflow once from the Actions tab.",checked:"Last checked",schoolsWord:"schools",mapPins:function(a,b){return a+" of "+b+" schools shown on the map (city-level pins). Schools without a known city are in the list below."},mapFail:"Map could not load — the full list below still works.",website:"Website",email:"Email",call:"Call"};
+var STRINGS={title:"Transport Canada Drone Flight Schools",stTotal:"Schools listed",stNew:"New in last 30 days",stGone:"Recently removed",stChecked:"Last checked",mapTitle:"Map",newTitle:"New in the last 30 days",allTitle:"All schools",searchLabel:"Search name, city or area served",provLabel:"Province / territory",sortLabel:"Sort",sortName:"Name A–Z",sortNew:"Newest first",goneTitle:"Recently removed",disclaimer:"Independent tracker. Not affiliated with, endorsed by, or approved by Transport Canada. Always confirm details on the official list.",tc:"Transport Canada’s official list",allProv:"All provinces & territories",unknown:"Other / unknown",searchPh:"e.g. Kelowna, thermal, academy…",noneNew:"Nothing new in the last 30 days.",baseline:"Baseline recorded. New schools will appear here from the next change.",noResults:"No schools match your search.",firstSeen:"First seen",removed:"Removed",serves:"Serves",loading:"Loading…",loadFail:"No data yet. Run the “Check drone schools” workflow once from the Actions tab.",checked:"Last checked",schoolsWord:"schools",mapPins:function(a,b){return a+" of "+b+" schools shown on the map (city-level pins). Schools without a known city are in the list below."},mapFail:"Map could not load — the full list below still works.",website:"Website",email:"Email",call:"Call"};
 /* Third entry: alternate province spellings found in the source data, for parsing only */
 var PROVINCES=[
 ["BC","British Columbia","Colombie-Britannique"],["AB","Alberta"],["SK","Saskatchewan"],["MB","Manitoba"],["ON","Ontario"],["QC","Quebec"],["NB","New Brunswick","Nouveau-Brunswick"],["NS","Nova Scotia","Nouvelle-Ecosse"],["PE","Prince Edward Island","Ile-du-Prince-Edouard"],["NL","Newfoundland and Labrador","Terre-Neuve-et-Labrador"],["YT","Yukon"],["NT","Northwest Territories","Territoires du Nord-Ouest"],["NU","Nunavut"]];
@@ -291,7 +291,7 @@ fetch("schools.json?t="+Date.now()).then(function(r){if(!r.ok)throw new Error(r.
   D=d;D.schools=D.schools||[];D.removed=D.removed||[];
   D.schools.forEach(function(s){var p=parsePlace(s);s._prov=p.prov;s._city=p.city});
   buildProvOptions();render();
-}).catch(function(){$("status").textContent=t("loadFail")});
+}).catch(function(){var st=$("status");st.hidden=false;st.textContent=t("loadFail")});
 </script>
 </body>
 </html>
