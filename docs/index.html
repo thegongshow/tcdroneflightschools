@@ -86,6 +86,16 @@ header,.stats,.card,footer{animation:fadeUp .5s ease both}
 .stats{animation-delay:.06s}.card:nth-of-type(2){animation-delay:.1s}
 footer{border-top:1px solid var(--line);padding-top:18px;text-align:center}
 footer .build{letter-spacing:.04em}
+/* --- Canada by the numbers (Build 2026-12-22e) --- */
+.numbers{animation:fadeUp .5s ease both;animation-delay:.08s}
+.numGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:720px){.numGrid{grid-template-columns:repeat(4,1fr)}}
+.numStat{background:rgba(11,18,32,.42);border:1px solid var(--line);border-radius:12px;padding:18px 12px;text-align:center;transition:transform .18s ease,border-color .18s ease}
+.numStat:hover{transform:translateY(-3px);border-color:rgba(76,201,240,.55)}
+.numStat b{display:block;font-size:clamp(1.45rem,4.5vw,1.95rem);line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.numStat span{display:block;color:var(--muted);font-size:.86rem;margin-top:6px;line-height:1.35}
+.numStat.basic b{color:#2ee59d}.numStat.advanced b{color:#4cc9f0}.numStat.complex b{color:#ffb703}.numStat.drones b{color:#ff8a80}
+.numNote{color:var(--muted);font-size:.86rem;margin:14px 0 0;text-align:center}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -104,6 +114,17 @@ footer .build{letter-spacing:.04em}
   <div class="stat new"><b id="stNew">–</b><span>New in last 30 days</span></div>
   <div class="stat gone"><b id="stGone">–</b><span>Recently removed</span></div>
   <div class="stat"><b id="stProv" style="font-size:1.15rem;padding-top:10px">–</b><span>Last checked</span></div>
+</section>
+
+<section class="card numbers" aria-label="Canada by the numbers">
+  <h2>Canada by the numbers</h2>
+  <div class="numGrid">
+    <div class="numStat basic"><b data-count="141956">141,956</b><span>Basic Pilot Certificates issued</span></div>
+    <div class="numStat advanced"><b data-count="23427">23,427</b><span>Advanced Pilot Certificates issued</span></div>
+    <div class="numStat complex"><b data-count="709">709</b><span>Level 1 Complex Pilot Certificates issued</span></div>
+    <div class="numStat drones"><b data-count="122945">122,945</b><span>Registered drones</span></div>
+  </div>
+  <p class="numNote">Transport Canada figures, accurate as of August 13, 2026 (<a href="https://tc.canada.ca/en/aviation/drone-safety/drone-zone">Drone Zone Issue 10</a>). Certificates issued — not necessarily active pilots.</p>
 </section>
 
 <section class="card">
@@ -142,7 +163,7 @@ footer .build{letter-spacing:.04em}
 <footer>
   <p><a id="tcLink" href="https://tc.canada.ca/en/aviation/drone-safety/drone-pilot-licensing/find-drone-flight-school">Transport Canada’s official list</a></p>
   <p>Independent tracker. Not affiliated with, endorsed by, or approved by Transport Canada. Always confirm details on the official list.</p>
-  <p class="build">Build 2026-12-22d · TC Drone Flight Schools</p>
+  <p class="build">Build 2026-12-22e · TC Drone Flight Schools</p>
 </footer>
 </main>
 
@@ -292,6 +313,28 @@ fetch("schools.json?t="+Date.now()).then(function(r){if(!r.ok)throw new Error(r.
   D.schools.forEach(function(s){var p=parsePlace(s);s._prov=p.prov;s._city=p.city});
   buildProvOptions();render();
 }).catch(function(){var st=$("status");st.hidden=false;st.textContent=t("loadFail")});
+</script>
+<script>
+(function(){
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  var els=document.querySelectorAll(".numStat b[data-count]");
+  if(!els.length||!("IntersectionObserver" in window))return;
+  function fmt(n){return n.toLocaleString("en-CA")}
+  function animate(el){
+    var target=parseInt(el.getAttribute("data-count"),10),start=null,dur=1200;
+    function step(ts){
+      if(!start)start=ts;
+      var p=Math.min((ts-start)/dur,1),eased=1-Math.pow(1-p,3);
+      el.textContent=fmt(Math.round(target*eased));
+      if(p<1)requestAnimationFrame(step);else el.textContent=fmt(target);
+    }
+    requestAnimationFrame(step);
+  }
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(en){if(en.isIntersecting){animate(en.target);io.unobserve(en.target)}});
+  },{threshold:.35});
+  els.forEach(function(el){io.observe(el)});
+})();
 </script>
 </body>
 </html>
