@@ -27,6 +27,30 @@ Always confirm details on the [official list](https://tc.canada.ca/en/aviation/d
   the data if the table looks empty or suspiciously small.
 - New schools trigger a GitHub issue, which emails watchers. In the repo, click
   **Watch → Custom → Issues** so you get notified when new schools show up.
+- When schools are added **or removed**, the workflow also emails Scott Stren
+  (sstren@gmail.com) and Robin Bloch (robin.bloch@westcoastrpas.ca) a detailed
+  summary — but only once SMTP secrets are configured (see below). No change,
+  no email.
+
+## Email alerts setup (one time)
+
+The alert email is sent by the GitHub Actions workflow itself, not from
+anyone's personal mailbox. Add these repository secrets under
+**Settings → Secrets and variables → Actions → New repository secret**:
+
+| Secret | Value |
+|---|---|
+| `SMTP_HOST` | Your mail provider's SMTP host (e.g. `smtp.gmail.com`) |
+| `SMTP_PORT` | `587` (STARTTLS) or `465` (SSL) |
+| `SMTP_USERNAME` | SMTP login username |
+| `SMTP_PASSWORD` | SMTP password / app password |
+| `MAIL_FROM` | From address shown on the alert |
+| `MAIL_TO` | Optional. Comma-separated recipients; defaults to Scott + Robin |
+
+Free options: a Gmail account with an **App Password** (`smtp.gmail.com`, port
+587), or a free transactional tier such as Brevo or Resend (use their SMTP
+credentials). Until these secrets exist, the workflow logs a warning and skips
+the email — the daily check itself still runs normally.
 - GitHub Pages serves the site from the `/docs` folder on `main`
   (**Settings → Pages**: Source = *Deploy from a branch*, Branch = `main`, Folder = `/docs`).
 

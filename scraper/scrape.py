@@ -6,6 +6,7 @@ URL_FR = "https://tc.canada.ca/fr/aviation/securite-drones/trouver-ecole-pilotag
 HOME = "https://tc.canada.ca/en/aviation/drone-safety"
 DATA = pathlib.Path("docs/schools.json")
 NEW_MD = pathlib.Path("new_schools.md")
+CHANGES = pathlib.Path("changes.json")
 SCHEMA = 2
 
 JS_API = """() => {
@@ -150,7 +151,9 @@ def merge(prev, rows, today, now):
             if not first: added.append(s)
         s["lastSeen"] = today
         schools.append(s)
-    gone = [dict(name=s["name"], areas=s.get("areas", ""), removedOn=today) for k, s in old.items() if k not in seen]
+    gone = [dict(name=s["name"], areas=s.get("areas", ""), email=s.get("email", ""),
+                 phone=s.get("phone", ""), website=s.get("website", ""), removedOn=today)
+            for k, s in old.items() if k not in seen]
     removed = (gone + prev.get("removed", []))[:50]
     schools.sort(key=lambda s: s["name"].lower())
     out = {"v": SCHEMA, "lastChecked": now, "lastChanged": today if (added or gone) else prev.get("lastChanged"),
@@ -175,6 +178,11 @@ def main():
     if added:
         NEW_MD.write_text("New drone flight schools on Transport Canada’s list:\n\n" +
             "\n".join(f"- **{s['name']}** — {s.get('areas') or 'no area listed'}" for s in added) + f"\n\n[Full list]({URL})\n", encoding="utf-8")
+    if added or gone:
+        # Consumed by scraper/send_alert.py in the workflow email step.
+        CHANGES.write_text(json.dumps(
+            {"date": now[:10], "total": out["count"], "added": added, "removed": gone},
+            indent=1, ensure_ascii=False), encoding="utf-8")
 
 if __name__ == "__main__":
     main()
