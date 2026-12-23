@@ -137,6 +137,13 @@ footer .build{letter-spacing:.04em}
   <div class="stat"><b id="stProv" style="font-size:1.15rem;padding-top:10px">–</b><span>Last checked</span></div>
 </section>
 
+<style>.goneCard{border-color:#e63946!important}.goneCard h2{color:#ffb3ba}#goneCount{background:#e63946;color:#fff;border-radius:999px;padding:2px 10px;font-size:.8rem;vertical-align:middle}</style>
+<section class="card goneCard" id="goneCard">
+  <h2>Removed schools <small id="goneCount" class="empty"></small></h2>
+  <p class="numNote">Schools that were on Transport Canada’s flight school list and have since been removed, with the area they served and the date the tracker first saw them gone.</p>
+  <div id="goneList"></div>
+</section>
+
 <section class="card numbers" aria-label="Canada by the numbers">
   <h2>Canada by the numbers</h2>
   <div class="numGrid" id="numGrid"></div>
@@ -194,16 +201,11 @@ footer .build{letter-spacing:.04em}
   <div id="list"><div class="skel" aria-hidden="true"></div><div class="skel" aria-hidden="true"></div><div class="skel" aria-hidden="true"></div></div>
 </section>
 
-<section class="card" id="goneCard">
-  <h2>Removed schools <small id="goneCount" class="empty"></small></h2>
-  <p class="numNote">Schools that were on Transport Canada’s flight school list and have since been removed, with the area they served and the date the tracker first saw them gone.</p>
-  <div id="goneList"></div>
-</section>
 
 <footer>
   <p><a id="tcLink" href="https://tc.canada.ca/en/aviation/drone-safety/drone-pilot-licensing/find-drone-flight-school">Transport Canada’s official list</a></p>
   <p>Independent tracker. Not affiliated with, endorsed by, or approved by Transport Canada. Always confirm details on the official list.</p>
-  <p class="build">Build 2026-12-23a · TC Drone Flight Schools</p>
+  <p class="build">Build 2026-12-23b · TC Drone Flight Schools</p>
 </footer>
 </main>
 
