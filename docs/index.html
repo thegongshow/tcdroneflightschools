@@ -141,7 +141,7 @@ footer .build{letter-spacing:.04em}
   <h2>Canada by the numbers</h2>
   <div class="numGrid" id="numGrid"></div>
   <p class="numNote" id="numNote"></p>
-  <noscript><p class="numNote">Basic Pilot Certificates issued: 141,956 · Advanced: 23,427 · Level 1 Complex: 709 · Registered drones: 122,945 · Active RPOCs: 615 · Flight Reviewers: 1,385 · Level 1 Complex Training Providers: 78 (Transport Canada, August 13, 2026; providers June 10, 2026).</p></noscript>
+  <noscript><p class="numNote">Basic Pilot Certificates issued: 146,924 · Advanced: 25,400 · Level 1 Complex: 873 · Registered drones: 125,312 · Active RPOCs: 693 · Flight Reviewers: 1,415 · Self-declared Drone Flight Schools: 324 · Level 1 Complex Training Providers: 78 (Transport Canada Drone Zone Issue 11, December 16, 2026; providers last published June 10, 2026).</p></noscript>
 </section>
 
 <section class="card" aria-label="Growth over time">
@@ -152,7 +152,7 @@ footer .build{letter-spacing:.04em}
   </div>
   <div id="growthWrap"></div>
   <div class="chartLegend" id="growthLegend"></div>
-  <p class="numNote">Transport Canada Drone Zone figures, Mar 2025 – Aug 2026. The flight schools series is Transport Canada’s self-declared school count; this tracker’s count above is the schools currently on Transport Canada’s flight school list page, so the two can differ.</p>
+  <p class="numNote">Transport Canada Drone Zone figures, Mar 2025 – Dec 2026 (latest: Issue 11, accurate as of December 16, 2026). Why two school counts? Transport Canada reports 324 self-declared Drone Flight Schools in Drone Zone, while this tracker lists the schools currently shown on Transport Canada’s public flight school list page (263 at last check). They are different counts from different TC sources, so they will not match.</p>
 </section>
 
 <section class="card" aria-label="Schools by province">
@@ -194,15 +194,16 @@ footer .build{letter-spacing:.04em}
   <div id="list"><div class="skel" aria-hidden="true"></div><div class="skel" aria-hidden="true"></div><div class="skel" aria-hidden="true"></div></div>
 </section>
 
-<section class="card" id="goneCard" hidden>
-  <h2>Recently removed</h2>
+<section class="card" id="goneCard">
+  <h2>Removed schools <small id="goneCount" class="empty"></small></h2>
+  <p class="numNote">Schools that were on Transport Canada’s flight school list and have since been removed, with the area they served and the date the tracker first saw them gone.</p>
   <div id="goneList"></div>
 </section>
 
 <footer>
   <p><a id="tcLink" href="https://tc.canada.ca/en/aviation/drone-safety/drone-pilot-licensing/find-drone-flight-school">Transport Canada’s official list</a></p>
   <p>Independent tracker. Not affiliated with, endorsed by, or approved by Transport Canada. Always confirm details on the official list.</p>
-  <p class="build">Build 2026-12-22g · TC Drone Flight Schools</p>
+  <p class="build">Build 2026-12-23a · TC Drone Flight Schools</p>
 </footer>
 </main>
 
@@ -330,10 +331,10 @@ function render(){
   $("stProv").textContent=D.lastChecked?new Date(D.lastChecked).toLocaleDateString("en-CA",{year:"numeric",month:"short",day:"numeric"}):"–";
   $("status").textContent=t("checked")+" "+(D.lastChecked?new Date(D.lastChecked).toLocaleString("en-CA"):"–")+" · "+D.schools.length+" "+t("schoolsWord");
   var gone=D.removed||[];
-  $("goneCard").hidden=!gone.length;
-  $("goneList").innerHTML=gone.slice(0,20).map(function(s){
-    return '<div class="item gone"><div class="name">'+esc(s.name)+'</div><div class="areas">'+esc(s.areas||"")+'</div><div class="meta">'+t("removed")+" "+esc(s.removedOn||"")+"</div></div>";
-  }).join("");
+  $("goneCount").textContent="("+gone.length+")";
+  $("goneList").innerHTML=gone.length?gone.slice().sort(function(a,b){return (b.removedOn||"").localeCompare(a.removedOn||"")}).map(function(s){
+    return '<div class="item gone"><div class="name">'+esc(s.name)+'</div><div class="areas">'+esc(s.areas||"")+'</div><div class="meta">'+t("removed")+" "+esc(s.removedOn||"date not recorded")+"</div></div>";
+  }).join(""):'<p class="empty">No schools have been removed from Transport Canada’s list since tracking began. When a school disappears from the official list, it will be named here with its area and the date removed.</p>';
   drawMap(list);
 }
 function buildProvOptions(){
@@ -374,25 +375,26 @@ fetch("schools.json?t="+Date.now()).then(function(r){if(!r.ok)throw new Error(r.
    asOf and source below; the cards and note update automatically.
    ============================================================ */
 var STATS={
-  asOf:"August 13, 2026",
-  sourceName:"Drone Zone Issue 10",
+  asOf:"December 16, 2026",
+  sourceName:"Drone Zone Issue 11 (December 2026)",
   sourceUrl:"https://tc.canada.ca/en/aviation/drone-safety/drone-zone",
   items:[
-    {key:"basic",   value:141956, label:"Basic Pilot Certificates issued"},
-    {key:"advanced",value:23427,  label:"Advanced Pilot Certificates issued"},
-    {key:"complex", value:709,    label:"Level 1 Complex Pilot Certificates issued"},
-    {key:"drones",  value:122945, label:"Registered drones"},
-    {key:"rpoc",    value:615,    label:"Active RPAS Operator Certificates (RPOCs)"},
-    {key:"reviewers",value:1385,  label:"Flight Reviewers"},
-    {key:"providers",value:78,    label:"Level 1 Complex Training Providers",sub:"last published June 10, 2026"}
+    {key:"basic",   value:146924, label:"Basic Pilot Certificates issued"},
+    {key:"advanced",value:25400,  label:"Advanced Pilot Certificates issued"},
+    {key:"complex", value:873,    label:"Level 1 Complex Pilot Certificates issued"},
+    {key:"drones",  value:125312, label:"Registered drones"},
+    {key:"rpoc",    value:693,    label:"Active RPAS Operator Certificates (RPOCs)"},
+    {key:"reviewers",value:1415,  label:"Flight Reviewers"},
+    {key:"providers",value:78,    label:"Level 1 Complex Training Providers",sub:"last published June 10, 2026"},
+    {key:"schools",  value:324,   label:"Self-declared Drone Flight Schools (TC count)",sub:"Drone Zone total — see note below"}
   ],
   chart:{
-    dates:["Mar 6, 2025","May 26, 2025","Oct 3, 2025","Nov 3, 2025","Dec 17, 2025","Mar 31, 2026","Apr 30, 2026","Jun 10, 2026","Aug 13, 2026"],
+    dates:["Mar 6, 2025","May 26, 2025","Oct 3, 2025","Nov 3, 2025","Dec 17, 2025","Mar 31, 2026","Apr 30, 2026","Jun 10, 2026","Aug 13, 2026","Dec 16, 2026"],
     series:[
-      {key:"basic",   label:"Basic certificates",   color:"#2ee59d",values:[115235,119693,125340,127328,128888,133505,135465,138305,141956]},
-      {key:"drones",  label:"Registered drones",    color:"#ff8a80",values:[108956,111362,114580,115728,116304,118232,119393,120815,122945]},
-      {key:"advanced",label:"Advanced certificates",color:"#4cc9f0",values:[16338,17404,18890,19707,20138,20982,21472,22290,23427]},
-      {key:"schools", label:"Flight schools (TC self-declared)",color:"#ffb703",values:[198,210,261,261,269,278,280,284,293]}
+      {key:"basic",   label:"Basic certificates",   color:"#2ee59d",values:[115235,119693,125340,127328,128888,133505,135465,138305,141956,146924]},
+      {key:"drones",  label:"Registered drones",    color:"#ff8a80",values:[108956,111362,114580,115728,116304,118232,119393,120815,122945,125312]},
+      {key:"advanced",label:"Advanced certificates",color:"#4cc9f0",values:[16338,17404,18890,19707,20138,20982,21472,22290,23427,25400]},
+      {key:"schools", label:"Flight schools (TC self-declared)",color:"#ffb703",values:[198,210,261,261,269,278,280,284,293,324]}
     ]
   }
 };
@@ -403,7 +405,7 @@ var STATS={
   grid.innerHTML=STATS.items.map(function(s){
     return '<div class="numStat '+s.key+'"><b data-count="'+s.value+'">'+fmt(s.value)+'</b><span>'+s.label+'</span>'+(s.sub?'<small>'+s.sub+'</small>':'')+'</div>';
   }).join("");
-  if(note)note.innerHTML='Transport Canada figures, accurate as of '+STATS.asOf+' (<a href="'+STATS.sourceUrl+'">'+STATS.sourceName+'</a>). Certificates issued — not necessarily active pilots.';
+  if(note)note.innerHTML='Transport Canada figures, accurate as of '+STATS.asOf+' (<a href="'+STATS.sourceUrl+'">'+STATS.sourceName+'</a>). Certificates issued — not necessarily active pilots. <b>Two different school counts:</b> Drone Zone reports <b>324</b> self-declared Drone Flight Schools, while the tracker count at the top is the schools currently on Transport Canada’s public flight school list page — different TC sources, so the numbers differ. Level 1 Complex Training Providers (78) was last published June 10, 2026; newer Drone Zone issues have not repeated it.';
   /* Growth chart (inline SVG, no library) */
   var wrap=document.getElementById("growthWrap"),legend=document.getElementById("growthLegend");
   function drawChart(mode){
