@@ -113,6 +113,9 @@ footer .build{letter-spacing:.04em}
 .provRow .pf{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#e63946,#ffb703)}
 .provRow .pv{font-size:.88rem;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:560px){.provRow{grid-template-columns:86px 1fr 64px;gap:8px}.provRow .pl{font-size:.82rem}}
+.shareBtn{margin-top:16px;border:1px solid rgba(76,201,240,.6);background:rgba(76,201,240,.14);color:var(--text);border-radius:999px;padding:10px 22px;min-height:44px;cursor:pointer;font:inherit;font-weight:650;transition:background .15s ease,transform .15s ease;position:relative;z-index:1}
+.shareBtn:hover{background:rgba(76,201,240,.28);transform:translateY(-1px)}
+.badge.week{background:#3a2a05;color:#ffb703;box-shadow:0 0 10px rgba(255,183,3,.35)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -123,6 +126,7 @@ footer .build{letter-spacing:.04em}
   <div>
     <h1><span class="leaf" aria-hidden="true">🍁</span> <span>Transport Canada Drone Flight Schools</span></h1>
     <p class="sub" id="status" role="status" hidden>Loading…</p>
+    <button type="button" class="shareBtn" id="shareBtn">Share this tracker</button>
   </div>
 </header>
 
@@ -163,6 +167,11 @@ footer .build{letter-spacing:.04em}
   <p class="mapnote" id="mapNote"></p>
 </section>
 
+<section class="card" aria-label="New this week">
+  <h2><span>New this week</span> <small id="weekCount" class="empty"></small></h2>
+  <div id="weekList"><div class="skel" aria-hidden="true"></div></div>
+</section>
+
 <section class="card">
   <h2><span>New in the last 30 days</span></h2>
   <div id="newList"><div class="skel" aria-hidden="true"></div><div class="skel" aria-hidden="true"></div></div>
@@ -193,7 +202,7 @@ footer .build{letter-spacing:.04em}
 <footer>
   <p><a id="tcLink" href="https://tc.canada.ca/en/aviation/drone-safety/drone-pilot-licensing/find-drone-flight-school">Transport Canada’s official list</a></p>
   <p>Independent tracker. Not affiliated with, endorsed by, or approved by Transport Canada. Always confirm details on the official list.</p>
-  <p class="build">Build 2026-12-22f · TC Drone Flight Schools</p>
+  <p class="build">Build 2026-12-22g · TC Drone Flight Schools</p>
 </footer>
 </main>
 
@@ -245,6 +254,7 @@ function coordsFor(s){
   return COORDS[key]||null;
 }
 function isNew(s){return !!s.firstSeen&&(Date.now()-new Date(s.firstSeen+"T12:00:00"))/864e5<=30}
+function isWeek(s){return !!s.firstSeen&&(Date.now()-new Date(s.firstSeen+"T12:00:00"))/864e5<=7}
 function provName(code){
   if(!code)return t("unknown");
   for(var i=0;i<PROVINCES.length;i++)if(PROVINCES[i][0]===code)return PROVINCES[i][1];
@@ -253,7 +263,8 @@ function provName(code){
 function safeUrl(u){u=String(u||"").trim();return /^https?:\/\//i.test(u)?u:""}
 function item(s){
   var h='<div class="item"><div class="name">'+esc(s.name);
-  if(isNew(s))h+='<span class="badge">NEW '+esc(s.firstSeen)+'</span>';
+  if(isWeek(s))h+='<span class="badge week">NEW THIS WEEK '+esc(s.firstSeen)+'</span>';
+  else if(isNew(s))h+='<span class="badge">NEW '+esc(s.firstSeen)+'</span>';
   h+='<span class="prov">'+esc(s._prov||"?")+'</span></div>';
   if(s.areas)h+='<div class="areas">'+esc(s.areas)+'</div>';
   var meta=[];
@@ -310,6 +321,9 @@ function render(){
   $("list").innerHTML=list.length?list.map(item).join(""):'<p class="empty">'+t("noResults")+"</p>";
   var nw=D.schools.filter(isNew).sort(function(a,b){return b.firstSeen.localeCompare(a.firstSeen)});
   $("newList").innerHTML=nw.length?nw.map(item).join(""):'<p class="empty">'+(D.baseline?t("baseline"):t("noneNew"))+"</p>";
+  var wk=D.schools.filter(isWeek).sort(function(a,b){return b.firstSeen.localeCompare(a.firstSeen)});
+  $("weekCount").textContent="("+wk.length+")";
+  $("weekList").innerHTML=wk.length?wk.map(item).join(""):'<p class="empty">No new schools this week. New additions will appear here.</p>';
   $("stTotal").textContent=D.schools.length;
   $("stNew").textContent=nw.length;
   $("stGone").textContent=(D.removed||[]).length;
@@ -430,6 +444,15 @@ var STATS={
   if(bMain)bMain.onclick=function(){setMode("main")};
   if(bSchools)bSchools.onclick=function(){setMode("schools")};
   drawChart("main");
+  var shareBtn=document.getElementById("shareBtn");
+  if(shareBtn)shareBtn.onclick=function(){
+    var url="https://thegongshow.github.io/tcdroneflightschools/";
+    var data={title:"Transport Canada Drone Flight Schools",text:"Track Transport Canada drone flight schools across Canada — new schools, map, and Canada-wide stats.",url:url};
+    function copied(){var old=shareBtn.textContent;shareBtn.textContent="Link copied ✓";setTimeout(function(){shareBtn.textContent=old},2200)}
+    if(navigator.share){navigator.share(data).catch(function(){})}
+    else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(copied).catch(function(){window.prompt("Copy this link:",url)})}
+    else window.prompt("Copy this link:",url);
+  };
   if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   var els=grid.querySelectorAll("b[data-count]");
   if(!els.length||!("IntersectionObserver" in window))return;
