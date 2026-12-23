@@ -91,13 +91,28 @@ footer .build{letter-spacing:.04em}
 .numGrid{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
 .numStat{flex:1 1 calc(50% - 6px);max-width:calc(50% - 6px)}
 @media(min-width:720px){.numStat{flex-basis:calc(33.333% - 8px);max-width:calc(33.333% - 8px)}}
-@media(min-width:1024px){.numStat{flex-basis:calc(20% - 10px);max-width:calc(20% - 10px)}}
+@media(min-width:1024px){.numStat{flex-basis:calc(25% - 9px);max-width:calc(25% - 9px)}}
 .numStat{background:rgba(11,18,32,.42);border:1px solid var(--line);border-radius:12px;padding:18px 12px;text-align:center;transition:transform .18s ease,border-color .18s ease}
 .numStat:hover{transform:translateY(-3px);border-color:rgba(76,201,240,.55)}
 .numStat b{display:block;font-size:clamp(1.45rem,4.5vw,1.95rem);line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .numStat span{display:block;color:var(--muted);font-size:.86rem;margin-top:6px;line-height:1.35}
 .numStat.basic b{color:#2ee59d}.numStat.advanced b{color:#4cc9f0}.numStat.complex b{color:#ffb703}.numStat.drones b{color:#ff8a80}.numStat.rpoc b{color:#c77dff}
+.numStat.reviewers b{color:#ffd166}.numStat.providers b{color:#06d6a0}
+.numStat small{display:block;color:var(--muted);font-size:.74rem;margin-top:4px}
 .numNote{color:var(--muted);font-size:.86rem;margin:14px 0 0;text-align:center}
+.chartBtns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chartBtns button{border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer;font:inherit;font-size:.9rem}
+.chartBtns button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+#growthChart{width:100%;height:auto;display:block}
+.chartLegend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:.88rem;color:var(--muted)}
+.chartLegend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.provRow{display:grid;grid-template-columns:118px 1fr 74px;gap:10px;align-items:center;width:100%;background:none;border:0;color:var(--text);font:inherit;padding:7px 6px;border-radius:10px;cursor:pointer;text-align:left}
+.provRow:hover{background:rgba(76,201,240,.10)}
+.provRow .pl{font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.provRow .pt{height:18px;background:rgba(11,18,32,.55);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.provRow .pf{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#e63946,#ffb703)}
+.provRow .pv{font-size:.88rem;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:560px){.provRow{grid-template-columns:86px 1fr 64px;gap:8px}.provRow .pl{font-size:.82rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -122,7 +137,24 @@ footer .build{letter-spacing:.04em}
   <h2>Canada by the numbers</h2>
   <div class="numGrid" id="numGrid"></div>
   <p class="numNote" id="numNote"></p>
-  <noscript><p class="numNote">Basic Pilot Certificates issued: 141,956 · Advanced: 23,427 · Level 1 Complex: 709 · Registered drones: 122,945 · Active RPOCs: 615 (Transport Canada, August 13, 2026).</p></noscript>
+  <noscript><p class="numNote">Basic Pilot Certificates issued: 141,956 · Advanced: 23,427 · Level 1 Complex: 709 · Registered drones: 122,945 · Active RPOCs: 615 · Flight Reviewers: 1,385 · Level 1 Complex Training Providers: 78 (Transport Canada, August 13, 2026; providers June 10, 2026).</p></noscript>
+</section>
+
+<section class="card" aria-label="Growth over time">
+  <h2>Growth over time</h2>
+  <div class="chartBtns" role="group" aria-label="Chart series">
+    <button type="button" id="chartMain" aria-pressed="true">Certificates &amp; drones</button>
+    <button type="button" id="chartSchools" aria-pressed="false">Flight schools</button>
+  </div>
+  <div id="growthWrap"></div>
+  <div class="chartLegend" id="growthLegend"></div>
+  <p class="numNote">Transport Canada Drone Zone figures, Mar 2025 – Aug 2026. The flight schools series is Transport Canada’s self-declared school count; this tracker’s count above is the schools currently on Transport Canada’s flight school list page, so the two can differ.</p>
+</section>
+
+<section class="card" aria-label="Schools by province">
+  <h2>Schools by province</h2>
+  <div id="provBars"><div class="skel" aria-hidden="true"></div><div class="skel" aria-hidden="true"></div></div>
+  <p class="numNote">Computed live from the schools list. Tap a province to filter the list below.</p>
 </section>
 
 <section class="card">
@@ -136,7 +168,7 @@ footer .build{letter-spacing:.04em}
   <div id="newList"><div class="skel" aria-hidden="true"></div><div class="skel" aria-hidden="true"></div></div>
 </section>
 
-<section class="card">
+<section class="card" id="allSchools">
   <h2><span>All schools</span> <small id="count" class="empty"></small></h2>
   <div class="chips" id="provChips" role="group" aria-label="Filter by province"></div>
   <div class="controls">
@@ -161,7 +193,7 @@ footer .build{letter-spacing:.04em}
 <footer>
   <p><a id="tcLink" href="https://tc.canada.ca/en/aviation/drone-safety/drone-pilot-licensing/find-drone-flight-school">Transport Canada’s official list</a></p>
   <p>Independent tracker. Not affiliated with, endorsed by, or approved by Transport Canada. Always confirm details on the official list.</p>
-  <p class="build">Build 2026-12-22e · TC Drone Flight Schools</p>
+  <p class="build">Build 2026-12-22f · TC Drone Flight Schools</p>
 </footer>
 </main>
 
@@ -302,6 +334,15 @@ function buildProvOptions(){
   if(counts.__unknown)ch+='<button type="button" class="chip" data-prov="__unknown" aria-pressed="'+(cur==="__unknown")+'">Other<b>'+counts.__unknown+"</b></button>";
   $("provChips").innerHTML=ch;
   Array.prototype.forEach.call($("provChips").children,function(btn){btn.onclick=function(){$("prov").value=btn.getAttribute("data-prov");buildProvOptions();render()}});
+  var rows=PROVINCES.filter(function(p){return counts[p[0]]}).map(function(p){return{code:p[0],name:provName(p[0]),n:counts[p[0]]}});
+  if(counts.__unknown)rows.push({code:"__unknown",name:t("unknown"),n:counts.__unknown});
+  rows.sort(function(a,b){return b.n-a.n});
+  var max=rows.length?rows[0].n:1,total=D.schools.length||1;
+  $("provBars").innerHTML=rows.map(function(r){
+    var pct=Math.round(r.n/total*100);
+    return '<button type="button" class="provRow" data-prov="'+r.code+'" aria-label="Filter by '+esc(r.name)+'"><span class="pl">'+esc(r.code==="__unknown"?"Other":r.code+" · "+r.name)+'</span><span class="pt"><span class="pf" style="width:'+Math.max(2,Math.round(r.n/max*100))+'%"></span></span><span class="pv">'+r.n+' · '+pct+'%</span></button>';
+  }).join("");
+  Array.prototype.forEach.call($("provBars").children,function(btn){btn.onclick=function(){$("prov").value=btn.getAttribute("data-prov");buildProvOptions();render();var el=$("allSchools");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}});
 }
 ["q","sort"].forEach(function(id){$(id).addEventListener("input",render);$(id).addEventListener("change",render)});
 $("prov").addEventListener("change",function(){if(D)buildProvOptions();render()});
@@ -327,17 +368,68 @@ var STATS={
     {key:"advanced",value:23427,  label:"Advanced Pilot Certificates issued"},
     {key:"complex", value:709,    label:"Level 1 Complex Pilot Certificates issued"},
     {key:"drones",  value:122945, label:"Registered drones"},
-    {key:"rpoc",    value:615,    label:"Active RPAS Operator Certificates (RPOCs)"}
-  ]
+    {key:"rpoc",    value:615,    label:"Active RPAS Operator Certificates (RPOCs)"},
+    {key:"reviewers",value:1385,  label:"Flight Reviewers"},
+    {key:"providers",value:78,    label:"Level 1 Complex Training Providers",sub:"last published June 10, 2026"}
+  ],
+  chart:{
+    dates:["Mar 6, 2025","May 26, 2025","Oct 3, 2025","Nov 3, 2025","Dec 17, 2025","Mar 31, 2026","Apr 30, 2026","Jun 10, 2026","Aug 13, 2026"],
+    series:[
+      {key:"basic",   label:"Basic certificates",   color:"#2ee59d",values:[115235,119693,125340,127328,128888,133505,135465,138305,141956]},
+      {key:"drones",  label:"Registered drones",    color:"#ff8a80",values:[108956,111362,114580,115728,116304,118232,119393,120815,122945]},
+      {key:"advanced",label:"Advanced certificates",color:"#4cc9f0",values:[16338,17404,18890,19707,20138,20982,21472,22290,23427]},
+      {key:"schools", label:"Flight schools (TC self-declared)",color:"#ffb703",values:[198,210,261,261,269,278,280,284,293]}
+    ]
+  }
 };
 (function(){
   function fmt(n){return n.toLocaleString("en-CA")}
   var grid=document.getElementById("numGrid"),note=document.getElementById("numNote");
   if(!grid)return;
   grid.innerHTML=STATS.items.map(function(s){
-    return '<div class="numStat '+s.key+'"><b data-count="'+s.value+'">'+fmt(s.value)+'</b><span>'+s.label+'</span></div>';
+    return '<div class="numStat '+s.key+'"><b data-count="'+s.value+'">'+fmt(s.value)+'</b><span>'+s.label+'</span>'+(s.sub?'<small>'+s.sub+'</small>':'')+'</div>';
   }).join("");
   if(note)note.innerHTML='Transport Canada figures, accurate as of '+STATS.asOf+' (<a href="'+STATS.sourceUrl+'">'+STATS.sourceName+'</a>). Certificates issued — not necessarily active pilots.';
+  /* Growth chart (inline SVG, no library) */
+  var wrap=document.getElementById("growthWrap"),legend=document.getElementById("growthLegend");
+  function drawChart(mode){
+    if(!wrap)return;
+    var dates=STATS.chart.dates;
+    var series=STATS.chart.series.filter(function(s){return mode==="schools"?s.key==="schools":s.key!=="schools"});
+    var W=760,H=340,L=64,R=118,T=18,B=44,iw=W-L-R,ih=H-T-B;
+    var all=[];series.forEach(function(s){all=all.concat(s.values)});
+    var min=Math.min.apply(null,all),max=Math.max.apply(null,all),pad=(max-min)*0.12||10;
+    min=Math.max(0,min-pad);max=max+pad;
+    function X(i){return L+iw*i/(dates.length-1)}
+    function Y(v){return T+ih*(1-(v-min)/(max-min))}
+    var out='<svg id="growthChart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Growth chart">';
+    for(var g=0;g<=4;g++){var gv=min+(max-min)*g/4,gy=Y(gv);
+      out+='<line x1="'+L+'" y1="'+gy+'" x2="'+(W-R)+'" y2="'+gy+'" stroke="#26365c" stroke-width="1"/>';
+      out+='<text x="'+(L-8)+'" y="'+(gy+4)+'" fill="#a7b4c8" font-size="12" text-anchor="end">'+fmt(Math.round(gv))+'</text>';}
+    dates.forEach(function(d,i){if(i===0||i===dates.length-1||i%2===0){
+      out+='<text x="'+X(i)+'" y="'+(H-14)+'" fill="#a7b4c8" font-size="11.5" text-anchor="middle">'+d.replace(", 20"," ’")+'</text>';}});
+    series.forEach(function(s){
+      var pts=s.values.map(function(v,i){return X(i).toFixed(1)+","+Y(v).toFixed(1)}).join(" ");
+      out+='<polyline points="'+pts+'" fill="none" stroke="'+s.color+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+      s.values.forEach(function(v,i){
+        out+='<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="4" fill="'+s.color+'"><title>'+s.label+' — '+dates[i]+': '+fmt(v)+'</title></circle>';});
+      var last=s.values[s.values.length-1];
+      out+='<text x="'+(W-R+10)+'" y="'+(Y(last)+4)+'" fill="'+s.color+'" font-size="14" font-weight="700">'+fmt(last)+'</text>';
+    });
+    out+='</svg>';
+    wrap.innerHTML=out;
+    if(legend)legend.innerHTML=series.map(function(s){
+      return '<span><i style="background:'+s.color+'"></i>'+s.label+'</span>';}).join("");
+  }
+  var bMain=document.getElementById("chartMain"),bSchools=document.getElementById("chartSchools");
+  function setMode(mode){
+    if(bMain)bMain.setAttribute("aria-pressed",mode==="main");
+    if(bSchools)bSchools.setAttribute("aria-pressed",mode==="schools");
+    drawChart(mode);
+  }
+  if(bMain)bMain.onclick=function(){setMode("main")};
+  if(bSchools)bSchools.onclick=function(){setMode("schools")};
+  drawChart("main");
   if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   var els=grid.querySelectorAll("b[data-count]");
   if(!els.length||!("IntersectionObserver" in window))return;
