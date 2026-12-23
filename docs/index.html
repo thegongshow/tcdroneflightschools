@@ -1,43 +1,272 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Drone School Tracker</title>
+<title>TC Drone Flight Schools — Tracker</title>
+<meta name="description" content="Track Transport Canada listed drone flight schools across Canada: new schools, removals, search, province filter and map.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--text:#1b2330;--muted:#667085;--line:#e2e6ec;--accent:#0b63ce;--new:#0a7d3c;--newbg:#e2f6ea;--gone:#b42318;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#10151c;--card:#19202a;--text:#e8edf4;--muted:#9aa6b5;--line:#2a3340;--accent:#5aa2ff;--new:#59d98b;--newbg:#12301f;--gone:#ff8a80;color-scheme:dark}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:720px;margin:0 auto;padding:16px}h1{font-size:1.4rem;margin:8px 0 2px}h2{font-size:1.05rem;margin:0 0 8px}
-.sub{color:var(--muted);font-size:.9rem;margin:0 0 14px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
-input{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
-.item{padding:10px 0;border-top:1px solid var(--line)}.item:first-child{border-top:0}.name{font-weight:600}.areas{color:var(--muted);font-size:.88rem}
-.badge{font-size:.72rem;font-weight:700;background:var(--newbg);color:var(--new);border-radius:6px;padding:1px 6px;margin-left:6px}
-.gone .name{text-decoration:line-through;color:var(--gone)}a{color:var(--accent)}
-</style></head><body><main>
-<h1>Drone School Tracker</h1>
-<p class="sub" id="status">Loading…</p>
-<div class="card"><h2>New in the last 30 days</h2><div id="new"></div></div>
-<div class="card"><h2>All schools <small id="count" style="color:var(--muted)"></small></h2><input type="search" id="q" placeholder="Filter by name or city…"><div id="list"></div></div>
-<div class="card" id="goneCard" hidden><h2>Recently removed</h2><div id="gone"></div></div>
-<p class="sub"><a href="https://tc.canada.ca/en/aviation/drone-safety/drone-pilot-licensing/find-drone-flight-school">Transport Canada’s official list</a></p>
-</main><script>
-(function(){
-var $=function(i){return document.getElementById(i)},D=null;
-function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function isNew(s){return s.firstSeen&&(Date.now()-new Date(s.firstSeen))/864e5<=30}
-function item(s,b){return '<div class="item"><div class="name">'+esc(s.name)+(b?'<span class="badge">NEW '+esc(s.firstSeen)+'</span>':'')+'</div><div class="areas">'+esc(s.areas||"—")+'</div></div>'}
-function render(){
- var q=($("q").value||"").toLowerCase(),all=D.schools;
- var nw=all.filter(isNew).sort(function(a,b){return b.firstSeen.localeCompare(a.firstSeen)});
- $("new").innerHTML=nw.length?nw.map(function(s){return item(s,1)}).join(""):'<p class="sub">'+(D.baseline?"Baseline recorded. New schools will appear here from the next change.":"Nothing new in the last 30 days.")+'</p>';
- var l=all.filter(function(s){return !q||(s.name+" "+s.areas).toLowerCase().indexOf(q)>-1});
- $("count").textContent="("+l.length+" of "+all.length+")";
- $("list").innerHTML=l.map(function(s){return item(s,isNew(s))}).join("");
- $("goneCard").hidden=!D.removed.length;
- $("gone").innerHTML=D.removed.slice(0,10).map(function(s){return '<div class="item gone"><div class="name">'+esc(s.name)+'</div><div class="areas">Removed '+esc(s.removedOn)+'</div></div>'}).join("");
+:root{--bg:#0b1220;--bg2:#0f1930;--card:#14213d;--card2:#182747;--text:#eef3fb;--muted:#a7b4c8;--line:#26365c;--accent:#e63946;--accent2:#4cc9f0;--new:#2ee59d;--newbg:#0d3527;--gone:#ff8a80;--radius:14px;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:linear-gradient(180deg,var(--bg2),var(--bg) 320px);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:6px}
+h1{font-size:clamp(1.5rem,4vw,2.2rem);margin:0;line-height:1.15}
+h1 .leaf{color:var(--accent)}
+.sub{color:var(--muted);margin:4px 0 0;max-width:65ch}
+.lang{display:flex;gap:8px}
+button,select,input{font:inherit}
+.btn{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 16px;cursor:pointer;min-height:44px;min-width:64px}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.btn:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:18px 0}
+@media(min-width:720px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;text-align:center}
+.stat b{display:block;font-size:1.9rem;line-height:1.1}
+.stat span{color:var(--muted);font-size:.88rem}
+.stat.new b{color:var(--new)} .stat.gone b{color:var(--gone)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:1.15rem}
+#map{height:420px;border-radius:10px;background:#0a0f1c;z-index:0}
+@media(max-width:640px){#map{height:320px}}
+.mapnote{color:var(--muted);font-size:.88rem;margin:10px 0 0}
+.controls{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:8px}
+@media(min-width:720px){.controls{grid-template-columns:2fr 1fr 1fr}}
+.controls label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:4px}
+.controls input,.controls select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px;min-height:46px}
+.item{padding:12px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.name{font-weight:650;overflow-wrap:anywhere}
+.areas,.meta{color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+.badge{display:inline-block;font-size:.72rem;font-weight:800;background:var(--newbg);color:var(--new);border-radius:6px;padding:2px 7px;margin-left:8px;vertical-align:middle;white-space:nowrap}
+.prov{display:inline-block;font-size:.72rem;font-weight:700;border:1px solid var(--line);color:var(--accent2);border-radius:6px;padding:2px 7px;margin-left:8px;white-space:nowrap}
+.contact{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.contact a{border:1px solid var(--line);border-radius:999px;padding:6px 12px;text-decoration:none;color:var(--text);font-size:.88rem;background:var(--card2);overflow-wrap:anywhere}
+a{color:var(--accent2)}
+.gone .name{text-decoration:line-through;color:var(--gone)}
+.empty{color:var(--muted)}
+footer{color:var(--muted);font-size:.88rem;margin-top:24px}
+.leaflet-popup-content{font:14px/1.45 system-ui,sans-serif;max-height:240px;overflow:auto}
+.leaflet-popup-content ul{margin:6px 0 0;padding-left:18px}
+.build{color:var(--muted);font-size:.8rem}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1><span class="leaf" aria-hidden="true">🍁</span> <span data-i18n="title">Drone Flight Schools in Canada</span></h1>
+    <p class="sub" data-i18n="subtitle">Every school on Transport Canada’s list, checked daily — with new and removed schools flagged.</p>
+    <p class="sub" id="status" role="status">Loading…</p>
+  </div>
+  <div class="lang" role="group" aria-label="Language / Langue">
+    <button class="btn" id="langEn" aria-pressed="true">EN</button>
+    <button class="btn" id="langFr" aria-pressed="false">FR</button>
+  </div>
+</header>
+
+<section class="stats" aria-label="Statistics">
+  <div class="stat"><b id="stTotal">–</b><span data-i18n="stTotal">Schools listed</span></div>
+  <div class="stat new"><b id="stNew">–</b><span data-i18n="stNew">New in last 30 days</span></div>
+  <div class="stat gone"><b id="stGone">–</b><span data-i18n="stGone">Recently removed</span></div>
+  <div class="stat"><b id="stProv" style="font-size:1.15rem;padding-top:10px">–</b><span data-i18n="stChecked">Last checked</span></div>
+</section>
+
+<section class="card">
+  <h2 data-i18n="mapTitle">Map</h2>
+  <div id="map" role="application" aria-label="Map of drone flight schools in Canada"></div>
+  <p class="mapnote" id="mapNote"></p>
+</section>
+
+<section class="card">
+  <h2><span data-i18n="newTitle">New in the last 30 days</span></h2>
+  <div id="newList"></div>
+</section>
+
+<section class="card">
+  <h2><span data-i18n="allTitle">All schools</span> <small id="count" class="empty"></small></h2>
+  <div class="controls">
+    <div><label for="q" data-i18n="searchLabel">Search name, city or area served</label>
+      <input type="search" id="q" autocomplete="off"></div>
+    <div><label for="prov" data-i18n="provLabel">Province / territory</label>
+      <select id="prov"></select></div>
+    <div><label for="sort" data-i18n="sortLabel">Sort</label>
+      <select id="sort">
+        <option value="name" data-i18n="sortName">Name A–Z</option>
+        <option value="newest" data-i18n="sortNew">Newest first</option>
+      </select></div>
+  </div>
+  <div id="list"></div>
+</section>
+
+<section class="card" id="goneCard" hidden>
+  <h2 data-i18n="goneTitle">Recently removed</h2>
+  <div id="goneList"></div>
+</section>
+
+<footer>
+  <p><a id="tcLink" href="https://tc.canada.ca/en/aviation/drone-safety/drone-pilot-licensing/find-drone-flight-school">Transport Canada’s official list</a></p>
+  <p data-i18n="disclaimer">Independent tracker. Not affiliated with, endorsed by, or approved by Transport Canada. Always confirm details on the official list.</p>
+  <p class="build">Build 2026-12-22 · TC Drone Flight Schools</p>
+</footer>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+"use strict";
+var I18N={
+en:{title:"Drone Flight Schools in Canada",subtitle:"Every school on Transport Canada’s list, checked daily — with new and removed schools flagged.",stTotal:"Schools listed",stNew:"New in last 30 days",stGone:"Recently removed",stChecked:"Last checked",mapTitle:"Map",newTitle:"New in the last 30 days",allTitle:"All schools",searchLabel:"Search name, city or area served",provLabel:"Province / territory",sortLabel:"Sort",sortName:"Name A–Z",sortNew:"Newest first",goneTitle:"Recently removed",disclaimer:"Independent tracker. Not affiliated with, endorsed by, or approved by Transport Canada. Always confirm details on the official list.",tc:"Transport Canada’s official list",allProv:"All provinces & territories",unknown:"Other / unknown",searchPh:"e.g. Kelowna, thermal, academy…",noneNew:"Nothing new in the last 30 days.",baseline:"Baseline recorded. New schools will appear here from the next change.",noResults:"No schools match your search.",firstSeen:"First seen",removed:"Removed",serves:"Serves",loading:"Loading…",loadFail:"No data yet. Run the “Check drone schools” workflow once from the Actions tab.",checked:"Last checked",schoolsWord:"schools",mapPins:function(a,b){return a+" of "+b+" schools shown on the map (city-level pins). Schools without a known city are in the list below."},mapFail:"Map could not load — the full list below still works.",website:"Website",email:"Email",call:"Call"},
+fr:{title:"Écoles de pilotage de drone au Canada",subtitle:"Toutes les écoles de la liste de Transports Canada, vérifiées chaque jour — nouveautés et retraits signalés.",stTotal:"Écoles répertoriées",stNew:"Nouvelles (30 jours)",stGone:"Retirées récemment",stChecked:"Dernière vérification",mapTitle:"Carte",newTitle:"Nouvelles des 30 derniers jours",allTitle:"Toutes les écoles",searchLabel:"Rechercher un nom, une ville ou une région desservie",provLabel:"Province / territoire",sortLabel:"Trier",sortName:"Nom A–Z",sortNew:"Plus récentes d’abord",goneTitle:"Retirées récemment",disclaimer:"Outil indépendant. Non affilié à Transports Canada, ni approuvé par celui-ci. Confirmez toujours sur la liste officielle.",tc:"Liste officielle de Transports Canada",allProv:"Toutes les provinces et territoires",unknown:"Autre / inconnu",searchPh:"ex. Kelowna, thermique, académie…",noneNew:"Aucune nouveauté dans les 30 derniers jours.",baseline:"Base enregistrée. Les nouvelles écoles apparaîtront ici dès le prochain changement.",noResults:"Aucune école ne correspond à votre recherche.",firstSeen:"Première apparition",removed:"Retirée le",serves:"Dessert",loading:"Chargement…",loadFail:"Aucune donnée pour le moment. Lancez le workflow « Check drone schools » dans l’onglet Actions.",checked:"Dernière vérification",schoolsWord:"écoles",mapPins:function(a,b){return a+" écoles sur "+b+" affichées sur la carte (épingles par ville). Les écoles sans ville connue sont dans la liste ci-dessous."},mapFail:"La carte n’a pas pu se charger — la liste complète ci-dessous fonctionne toujours.",website:"Site Web",email:"Courriel",call:"Appeler"}
+};
+var PROVINCES=[
+["BC","British Columbia","Colombie-Britannique"],["AB","Alberta","Alberta"],["SK","Saskatchewan","Saskatchewan"],["MB","Manitoba","Manitoba"],["ON","Ontario","Ontario"],["QC","Quebec","Québec"],["NB","New Brunswick","Nouveau-Brunswick"],["NS","Nova Scotia","Nouvelle-Écosse"],["PE","Prince Edward Island","Île-du-Prince-Édouard"],["NL","Newfoundland and Labrador","Terre-Neuve-et-Labrador"],["YT","Yukon","Yukon"],["NT","Northwest Territories","Territoires du Nord-Ouest"],["NU","Nunavut","Nunavut"]];
+/* City coordinates (approximate, city-level) keyed "normalized city|PROV" */
+var COORDS={
+"black creek|BC":[49.83,-125.12],"burnaby|BC":[49.25,-122.98],"campbell river|BC":[50.02,-125.24],"castlegar|BC":[49.32,-117.66],"chemainus|BC":[48.92,-123.72],"comox|BC":[49.67,-124.93],"cowichan bay|BC":[48.74,-123.62],"garibaldi highlands|BC":[49.78,-123.14],"kelowna|BC":[49.89,-119.50],"kimberley|BC":[49.67,-115.98],"lac la hache|BC":[51.83,-121.60],"lake country|BC":[50.07,-119.42],"langley|BC":[49.10,-122.66],"mission|BC":[49.13,-122.31],"nanaimo|BC":[49.17,-123.94],"nelson|BC":[49.49,-117.29],"pitt meadows|BC":[49.22,-122.69],"port alberni|BC":[49.23,-124.81],"prince george|BC":[53.92,-122.75],"richmond|BC":[49.17,-123.14],"sidney|BC":[48.65,-123.40],"squamish|BC":[49.70,-123.16],"surrey|BC":[49.19,-122.85],"vancouver|BC":[49.28,-123.12],"victoria|BC":[48.43,-123.37],"west kelowna|BC":[49.83,-119.58],"west vancouver|BC":[49.33,-123.16],
+"banff|AB":[51.18,-115.57],"calgary|AB":[51.05,-114.07],"cochrane|AB":[51.19,-114.47],"cold lake|AB":[54.46,-110.18],"edmonton|AB":[53.55,-113.49],"fairview|AB":[56.07,-118.38],"fort mcmurray|AB":[56.73,-111.38],"grande prairie|AB":[55.17,-118.79],"leduc|AB":[53.26,-113.55],"lethbridge|AB":[49.69,-112.84],"millet|AB":[53.09,-113.47],"nisku|AB":[53.34,-113.53],"okotoks|AB":[50.73,-113.97],"rimbey|AB":[52.64,-114.25],"spruce grove|AB":[53.55,-113.90],"sturgeon county|AB":[53.82,-113.71],"wembley|AB":[55.15,-119.14],"winfield|AB":[52.96,-114.43],
+"moose jaw|SK":[50.39,-105.55],"nipawin|SK":[53.36,-104.02],"regina|SK":[50.45,-104.62],"saskatoon|SK":[52.13,-106.67],"swift current|SK":[50.29,-107.80],
+"camp morton|MB":[50.68,-97.04],"carman|MB":[49.50,-98.00],"east st paul|MB":[50.03,-97.02],"griswold|MB":[49.58,-100.42],"sperling|MB":[49.51,-97.73],"st andrews|MB":[50.07,-97.03],"steinbach|MB":[49.53,-96.68],"winnipeg|MB":[49.90,-97.14],
+"arnprior|ON":[45.43,-76.35],"aurora|ON":[44.00,-79.45],"barrie|ON":[44.39,-79.69],"beeton|ON":[44.08,-79.79],"brampton|ON":[43.73,-79.76],"breslau|ON":[43.49,-80.41],"burlington|ON":[43.33,-79.80],"cambridge|ON":[43.36,-80.31],"chatsworth|ON":[44.45,-80.88],"concord|ON":[43.80,-79.50],"cornwall|ON":[45.02,-74.73],"deep river|ON":[46.10,-77.49],"deseronto|ON":[44.19,-77.05],"dundas|ON":[43.27,-79.96],"ear falls|ON":[50.63,-93.22],"etobicoke|ON":[43.62,-79.51],"georgetown|ON":[43.65,-79.92],"grimsby|ON":[43.19,-79.56],"guelph|ON":[43.54,-80.25],"hamilton|ON":[43.26,-79.87],"innisfil|ON":[44.30,-79.55],"kanata|ON":[45.31,-75.90],"king|ON":[43.93,-79.53],"kingston|ON":[44.23,-76.49],"kitchener|ON":[43.45,-80.49],"london|ON":[42.98,-81.25],"long sault|ON":[45.04,-74.87],"markham|ON":[43.86,-79.34],"merrickville|ON":[44.92,-75.84],"midhurst|ON":[44.46,-79.70],"milton|ON":[43.51,-79.88],"mississauga|ON":[43.59,-79.64],"mount forest|ON":[43.98,-80.73],"nepean|ON":[45.35,-75.76],"niagara on the lake|ON":[43.25,-79.07],"north bay|ON":[46.31,-79.46],"north york|ON":[43.77,-79.42],"oakville|ON":[43.47,-79.69],"oro station|ON":[44.51,-79.53],"oshawa|ON":[43.90,-78.86],"ottawa|ON":[45.42,-75.70],"palmerston|ON":[43.83,-80.85],"port hope|ON":[43.95,-78.29],"powassan|ON":[46.08,-79.36],"richmond hill|ON":[43.88,-79.44],"serpent river|ON":[46.20,-82.55],"sharon|ON":[44.11,-79.44],"sioux lookout|ON":[50.10,-91.92],"south west oxford|ON":[42.93,-80.85],"springwater|ON":[44.51,-79.74],"stittsville|ON":[45.26,-75.92],"stoney creek|ON":[43.22,-79.70],"thornhill|ON":[43.82,-79.42],"thorold|ON":[43.12,-79.20],"thunder bay|ON":[48.38,-89.25],"toronto|ON":[43.65,-79.38],"vaughan|ON":[43.84,-79.50],"waterloo|ON":[43.46,-80.52],"welland|ON":[42.99,-79.25],"windsor|ON":[42.31,-83.04],"woodbridge|ON":[43.78,-79.60],"zurich|ON":[43.42,-81.63],
+"boucherville|QC":[45.59,-73.45],"cowansville|QC":[45.20,-72.75],"dorval|QC":[45.45,-73.74],"fabreville|QC":[45.60,-73.75],"gatineau|QC":[45.48,-75.70],"lachine|QC":[45.44,-73.68],"l'ancienne-lorette|QC":[46.81,-71.36],"laval|QC":[45.61,-73.71],"montreal|QC":[45.50,-73.57],"quebec|QC":[46.81,-71.21],"roberval|QC":[48.52,-72.22],"saint-eustache|QC":[45.56,-73.89],"saint-hubert|QC":[45.49,-73.42],"st-hubert|QC":[45.49,-73.42],"st-mathieu-de-beloeil|QC":[45.57,-73.24],"trois-rivieres|QC":[46.34,-72.54],"varennes|QC":[45.68,-73.44],"vaudreuil-dorion|QC":[45.40,-74.03],
+"hanwell|NB":[45.92,-66.75],
+"aylesford|NS":[45.00,-64.83],"dartmouth|NS":[44.67,-63.57],"enfield|NS":[44.90,-63.55],"greenwood|NS":[44.97,-64.93],"halifax|NS":[44.65,-63.57],"middle sackville|NS":[44.87,-63.71],"mount uniacke|NS":[44.90,-63.85],
+"holyrood|NL":[47.39,-53.13],"springdale|NL":[49.50,-56.07],"st john's|NL":[47.56,-52.71],
+"iqaluit|NU":[63.75,-68.52]
+};
+var lang=(navigator.language||"en").toLowerCase().indexOf("fr")===0?"fr":"en";
+var D=null,map=null,layer=null;
+function $(id){return document.getElementById(id)}
+function t(k){return I18N[lang][k]}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’]/g,"'").replace(/\s+/g," ").trim()}
+function parsePlace(s){
+  var head=String(s.areas||"").split("·")[0].trim();
+  var low=norm(head);
+  for(var i=0;i<PROVINCES.length;i++){
+    var code=PROVINCES[i][0],names=[PROVINCES[i][1],PROVINCES[i][2]];
+    for(var j=0;j<names.length;j++){
+      var idx=low.lastIndexOf(norm(names[j]));
+      if(idx>-1){
+        var city=head.slice(0,idx).replace(/[,\s-]+$/,"").trim();
+        if(city.indexOf(",")>-1){var parts=city.split(",").map(function(x){return x.trim()}).filter(function(x){return x&&!/^[A-Za-z]\d[A-Za-z]\s*\d[A-Za-z]\d$/.test(x)&&!/^[A-Z]{2}$/.test(x)});city=parts.length?parts[parts.length-1]:""}
+        city=city.replace(/^\d+\s+.*$/,"").trim();
+        return {prov:code,city:city};
+      }
+    }
+  }
+  return {prov:"",city:""};
 }
-fetch("schools.json?t="+Date.now()).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
- D=d;$("status").textContent="Last checked "+new Date(d.lastChecked).toLocaleString()+" · "+d.count+" schools";
- $("q").oninput=render;render();
-}).catch(function(){$("status").textContent="No data yet. Run the “Check drone schools” workflow once from the Actions tab.";$("new").parentNode.hidden=true});
-})();
-</script></body></html>
+function coordsFor(s){
+  if(!s._prov||!s._city)return null;
+  var key=norm(s._city).replace(/\./g,"")+"|"+s._prov;
+  return COORDS[key]||null;
+}
+function isNew(s){return !!s.firstSeen&&(Date.now()-new Date(s.firstSeen+"T12:00:00"))/864e5<=30}
+function provName(code){
+  if(!code)return t("unknown");
+  for(var i=0;i<PROVINCES.length;i++)if(PROVINCES[i][0]===code)return lang==="fr"?PROVINCES[i][2]:PROVINCES[i][1];
+  return code;
+}
+function safeUrl(u){u=String(u||"").trim();return /^https?:\/\//i.test(u)?u:""}
+function item(s){
+  var h='<div class="item"><div class="name">'+esc(s.name);
+  if(isNew(s))h+='<span class="badge">NEW '+esc(s.firstSeen)+'</span>';
+  h+='<span class="prov">'+esc(s._prov||"?")+'</span></div>';
+  if(s.areas)h+='<div class="areas">'+esc(s.areas)+'</div>';
+  var meta=[];
+  if(s.firstSeen)meta.push(t("firstSeen")+": "+s.firstSeen);
+  if(meta.length)h+='<div class="meta">'+esc(meta.join(" · "))+'</div>';
+  var links=[];
+  var w=safeUrl(s.website);if(w)links.push('<a href="'+esc(w)+'" target="_blank" rel="noopener">'+t("website")+'</a>');
+  if(s.email&&/^[^@\s]+@[^@\s]+$/.test(s.email))links.push('<a href="mailto:'+esc(s.email)+'">'+t("email")+'</a>');
+  if(s.phone)links.push('<a href="tel:'+esc(String(s.phone).replace(/[^+\d]/g,""))+'">'+t("call")+" "+esc(s.phone)+'</a>');
+  if(links.length)h+='<div class="contact">'+links.join("")+'</div>';
+  return h+"</div>";
+}
+function filtered(){
+  var q=norm($("q").value),prov=$("prov").value,sort=$("sort").value;
+  var list=D.schools.filter(function(s){
+    if(prov==="__unknown"&&s._prov)return false;
+    if(prov&&prov!=="__unknown"&&s._prov!==prov)return false;
+    if(q&&norm(s.name+" "+(s.areas||"")+" "+provName(s._prov)).indexOf(q)===-1)return false;
+    return true;
+  });
+  list.sort(sort==="newest"
+    ?function(a,b){return String(b.firstSeen||"").localeCompare(String(a.firstSeen||""))||a.name.localeCompare(b.name)}
+    :function(a,b){return a.name.localeCompare(b.name,lang)});
+  return list;
+}
+function drawMap(list){
+  var note=$("mapNote");
+  if(typeof L==="undefined"){note.textContent=t("mapFail");return}
+  if(!map){
+    map=L.map("map",{scrollWheelZoom:false}).setView([56,-96],4);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+    layer=L.layerGroup().addTo(map);
+  }
+  layer.clearLayers();
+  var groups={},shown=0;
+  list.forEach(function(s){
+    var c=coordsFor(s);if(!c)return;
+    var k=c.join(",");(groups[k]=groups[k]||{c:c,city:s._city,prov:s._prov,items:[]}).items.push(s);shown++;
+  });
+  Object.keys(groups).forEach(function(k){
+    var g=groups[k],n=g.items.length;
+    var names=g.items.slice(0,12).map(function(s){return "<li>"+esc(s.name)+"</li>"}).join("");
+    if(n>12)names+="<li>+"+(n-12)+"…</li>";
+    L.circleMarker(g.c,{radius:Math.min(7+n,16),color:"#e63946",weight:2,fillColor:"#e63946",fillOpacity:.55})
+      .bindPopup("<strong>"+esc(g.city)+", "+esc(g.prov)+" ("+n+")</strong><ul>"+names+"</ul>")
+      .addTo(layer);
+  });
+  note.textContent=t("mapPins")(shown,list.length);
+}
+function render(){
+  if(!D)return;
+  var list=filtered();
+  $("count").textContent="("+list.length+" / "+D.schools.length+")";
+  $("list").innerHTML=list.length?list.map(item).join(""):'<p class="empty">'+t("noResults")+"</p>";
+  var nw=D.schools.filter(isNew).sort(function(a,b){return b.firstSeen.localeCompare(a.firstSeen)});
+  $("newList").innerHTML=nw.length?nw.map(item).join(""):'<p class="empty">'+(D.baseline?t("baseline"):t("noneNew"))+"</p>";
+  $("stTotal").textContent=D.schools.length;
+  $("stNew").textContent=nw.length;
+  $("stGone").textContent=(D.removed||[]).length;
+  $("stProv").textContent=D.lastChecked?new Date(D.lastChecked).toLocaleDateString(lang==="fr"?"fr-CA":"en-CA",{year:"numeric",month:"short",day:"numeric"}):"–";
+  $("status").textContent=t("checked")+" "+(D.lastChecked?new Date(D.lastChecked).toLocaleString(lang==="fr"?"fr-CA":"en-CA"):"–")+" · "+D.schools.length+" "+t("schoolsWord");
+  var gone=D.removed||[];
+  $("goneCard").hidden=!gone.length;
+  $("goneList").innerHTML=gone.slice(0,20).map(function(s){
+    return '<div class="item gone"><div class="name">'+esc(s.name)+'</div><div class="areas">'+esc(s.areas||"")+'</div><div class="meta">'+t("removed")+" "+esc(s.removedOn||"")+"</div></div>";
+  }).join("");
+  drawMap(list);
+}
+function buildProvOptions(){
+  var counts={};D.schools.forEach(function(s){counts[s._prov||"__unknown"]=(counts[s._prov||"__unknown"]||0)+1});
+  var cur=$("prov").value;
+  var h='<option value="">'+esc(t("allProv"))+" ("+D.schools.length+")</option>";
+  PROVINCES.forEach(function(p){if(counts[p[0]])h+='<option value="'+p[0]+'">'+esc(provName(p[0]))+" ("+counts[p[0]]+")</option>"});
+  if(counts.__unknown)h+='<option value="__unknown">'+esc(t("unknown"))+" ("+counts.__unknown+")</option>";
+  $("prov").innerHTML=h;$("prov").value=cur;
+}
+function setLang(l){
+  lang=l;document.documentElement.lang=l==="fr"?"fr":"en";
+  $("langEn").setAttribute("aria-pressed",l==="en");$("langFr").setAttribute("aria-pressed",l==="fr");
+  document.querySelectorAll("[data-i18n]").forEach(function(el){el.textContent=t(el.getAttribute("data-i18n"))});
+  $("q").placeholder=t("searchPh");
+  $("tcLink").textContent=t("tc");
+  $("tcLink").href=l==="fr"?"https://tc.canada.ca/fr/aviation/securite-drones/trouver-ecole-pilotage-drone":"https://tc.canada.ca/en/aviation/drone-safety/drone-pilot-licensing/find-drone-flight-school";
+  if(D){buildProvOptions();render()}
+}
+$("langEn").onclick=function(){setLang("en")};
+$("langFr").onclick=function(){setLang("fr")};
+["q","prov","sort"].forEach(function(id){$(id).addEventListener("input",render);$(id).addEventListener("change",render)});
+setLang(lang);
+fetch("schools.json?t="+Date.now()).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
+  D=d;D.schools=D.schools||[];D.removed=D.removed||[];
+  D.schools.forEach(function(s){var p=parsePlace(s);s._prov=p.prov;s._city=p.city});
+  buildProvOptions();render();
+}).catch(function(){$("status").textContent=t("loadFail")});
+</script>
+</body>
+</html>
